@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Veritas Legal News
  * Description: Shows the latest IRS rules from the Federal Register with the [vln_legal_news] shortcode.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 5.3
  * Requires PHP: 7.4
  * Author: Dhouglas Bandeira
@@ -13,6 +13,8 @@
 if (!defined('ABSPATH')) {
     exit; // Prevents users from running this file directly via its URL.
 }
+
+require_once __DIR__ . '/newsletter.php';
 
 function vln_legal_news_shortcode($atts = [])
 {
@@ -112,8 +114,9 @@ function vln_format_date(string $date): string
 
 function vln_register_styles()
 {
-    wp_register_style('vln-style', plugins_url('style.css', __FILE__), [], '1.0.0');
+    wp_register_style('vln-style', plugins_url('style.css', __FILE__), [], '1.1.0');
 }
 
 add_action('wp_enqueue_scripts', 'vln_register_styles');
 add_shortcode('vln_legal_news', 'vln_legal_news_shortcode');
+register_activation_hook(__FILE__, 'vln_create_table');
