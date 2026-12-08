@@ -112,7 +112,7 @@ function vln_format_date(string $date): string
 
 function vln_register_styles()
 {
-    wp_register_style('vln-style', plugins_url('style.css', __FILE__), [], '0.2.0');
+    wp_register_style('vln-style', plugins_url('style.css', __FILE__), [], '1.0.0');
 }
 
 add_action('wp_enqueue_scripts', 'vln_register_styles');
