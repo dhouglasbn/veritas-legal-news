@@ -37,6 +37,7 @@ function vln_render_admin_page()
                     <tr>
                         <th>Email</th>
                         <th>Signed Up</th>
+                        <th>Confirmed</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -48,6 +49,10 @@ function vln_render_admin_page()
                                     vln_format_datetime($subscriber->created_at)
                                 );
                                 ?></td>
+                            <td>
+                                <?php echo empty($subscriber->confirmed_at) ? esc_html('Pending') :
+                                    esc_html(vln_format_datetime($subscriber->confirmed_at)) ?>
+                            </td>
                             <td>
                                 <form
                                     action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
@@ -90,7 +95,7 @@ function vln_handle_delete_subscriber()
     check_admin_referer('vln_delete_subscriber_action', 'vln_nonce');
 
     global $wpdb;
-    $id = absint(esc_attr($_POST['subscriber_id']) ?? 0);
+    $id = absint($_POST['subscriber_id'] ?? 0);
     $table = $wpdb->prefix . 'vln_subscribers';
     $wpdb->delete($table, ['id' => $id], ['%d']); // %d means id is a number
 
