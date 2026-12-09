@@ -5,7 +5,7 @@ A WordPress plugin that shows the latest IRS rules and proposed rules from the F
 ![News section on the Veritas Advocacy demo site](https://i.imgur.com/jFuhuOf.png)
 
 - Description: Shows the latest IRS rules with [vln_legal_news] and a newsletter signup form with [vln_newsletter].
-- Version: 1.3.0
+- Version: 1.4.0
 
 ## Features
 
@@ -17,6 +17,7 @@ A WordPress plugin that shows the latest IRS rules and proposed rules from the F
 - Newsletter signup form that checks and saves email addresses
 - Subscribers page in the dashboard, for administrators only
 - A confirmation email with confirm and unsubscribe links
+- A weekly email newsletter with new IRS rules
 
 ## Usage
 
@@ -35,6 +36,7 @@ A WordPress plugin that shows the latest IRS rules and proposed rules from the F
 - Create tables and access data from WordPress Database
 - SQL Injection
 - write a subscription response that doesn't expose sensitive information
+- WP-Cron and WP-CLI
 
 ## About
 

@@ -27,6 +27,20 @@ function vln_render_admin_page()
     <div class="wrap">
         <h1>Newsletter Subscribers</h1>
 
+        <?php if (isset($_GET['vln_sent'])) {
+            $sent = absint($_GET['vln_sent']); ?>
+            <div class="notice notice-success">
+                <p>
+                    <?php if ($sent > 0) { ?>
+                        The newsletter was sent to <?php echo $sent ?>
+                        subscriber<?php echo esc_html($sent === 1 ? '' : 's'); ?>.
+                    <?php } else { ?>
+                        Nothing was sent: there is no new news, or no confirmed subscribers.
+                    <?php } ?>
+                </p>
+            </div>
+        <?php } ?>
+
         <?php if (empty($subscribers)) {
         ?> <p>No subscribers yet</p>
         <?php
@@ -60,15 +74,15 @@ function vln_render_admin_page()
                                     <input
                                         type="hidden"
                                         name="action"
-                                        value="<?php echo esc_attr('vln_delete_subscriber') ?>">
+                                        value="<?php echo esc_attr('vln_delete_subscriber'); ?>">
                                     <input
                                         type="hidden"
                                         name="subscriber_id"
-                                        value="<?php echo esc_attr($subscriber->id) ?>">
+                                        value="<?php echo esc_attr($subscriber->id); ?>">
                                     <?php wp_nonce_field(
                                         'vln_delete_subscriber_action',
                                         'vln_nonce'
-                                    ) ?>
+                                    ); ?>
                                     <button
                                         type="submit"
                                         class="button"
@@ -79,6 +93,30 @@ function vln_render_admin_page()
                     <?php endforeach; ?>
                 </tbody>
             </table>
+            <div>
+                <h2>Newsletter schedule</h2>
+
+                <?php echo '<p>' . esc_html('Next newsletter: ' . wp_date(
+                    'l, F j, Y, g:i a T',
+                    wp_next_scheduled('vln_weekly_newsletter')
+                )) . '</p>'
+                ?>
+
+                <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+                    <input
+                        type="hidden"
+                        name="action"
+                        value="<?php echo esc_attr('vln_send_now'); ?>">
+                    <?php wp_nonce_field(
+                        'vln_send_now_action',
+                        'vln_nonce'
+                    ); ?>
+                    <button
+                        type="submit"
+                        class="button"
+                        onclick="return confirm('Send the newsletter now?');">Send Now</button>
+                </form>
+            </div>
         <?php
         } ?>
     </div>
@@ -108,5 +146,22 @@ function vln_format_datetime(string $date): string
     return wp_date('F j, Y, g:i a T', strtotime($date . ' UTC'));
 }
 
+function vln_send_newsletter_now()
+{
+    if (!current_user_can('manage_options')) {
+        wp_die('You are not allowed to do this.', '', ['response' => 403]);
+    }
+
+    // the nonce asks: did the request come from my page? and stops
+    check_admin_referer('vln_send_now_action', 'vln_nonce');
+
+    $sent = vln_send_newsletter();
+    $page = admin_url('admin.php?page=vln-subscribers');
+    $url = add_query_arg('vln_sent', $sent, $page);
+    wp_safe_redirect($url);
+    exit;
+}
+
 add_action('admin_menu', 'vln_add_admin_page');
 add_action('admin_post_vln_delete_subscriber', 'vln_handle_delete_subscriber');
+add_action('admin_post_vln_send_now', 'vln_send_newsletter_now');

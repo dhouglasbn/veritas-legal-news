@@ -3,7 +3,7 @@
 if (!defined('ABSPATH')) {
     exit; // Prevents users from running this file directly via its URL.
 }
-const VLN_DB_VERSION = '2';
+const VLN_DB_VERSION = '3';
 
 function vln_newsletter_shortcode()
 {
@@ -47,8 +47,8 @@ function vln_handle_subscribe()
         vln_newsletter_redirect('invalid');
     }
 
-    $page = get_permalink(absint($_POST['vln_page'] ?? 0)) ?: home_url('/');
-    $status = vln_save_subscriber($email, $page);
+    $page_id = absint($_POST['vln_page'] ?? 0);
+    $status = vln_save_subscriber($email, $page_id);
     vln_newsletter_redirect($status);
 }
 
@@ -87,6 +87,7 @@ function vln_create_table()
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         email varchar(100) NOT NULL,
         token char(32) NOT NULL,
+        page_id bigint(20) unsigned NOT NULL DEFAULT 0,
         created_at datetime NOT NULL,
         confirmed_at datetime DEFAULT NULL,
         PRIMARY KEY  (id),
@@ -97,7 +98,7 @@ function vln_create_table()
     dbDelta($sql);
 }
 
-function vln_save_subscriber(string $email, string $page): string
+function vln_save_subscriber(string $email, int $page_id): string
 {
     global $wpdb;
 
@@ -122,9 +123,12 @@ function vln_save_subscriber(string $email, string $page): string
             [
                 'email' => $email,
                 'token' => $token,
+                'page_id' => $page_id,
                 'created_at' => gmdate('Y-m-d H:i:s'),
             ],
-            ['%s', '%s', '%s'] // means email, token and created_at are texts(%s)
+            // means email, token and created_at are texts(%s)
+            // page_id is a number(%d)
+            ['%s', '%s', '%d', '%s']
         );
         if (!$saved) {
             error_log('Veritas Legal News: could not save a subscriber');
@@ -132,7 +136,7 @@ function vln_save_subscriber(string $email, string $page): string
         }
     }
 
-    if (!vln_send_confirmation($email, $token, $page)) {
+    if (!vln_send_confirmation($email, $token, vln_page_url($page_id))) {
         error_log('Veritas Legal News: could not send a confirmation email');
         return 'error';
     }
@@ -231,9 +235,24 @@ function vln_handle_unsubscribe()
     exit;
 }
 
+function vln_page_url(int $page_id): string
+{
+    return get_permalink($page_id) ?: home_url('/');
+}
+
 add_shortcode('vln_newsletter', 'vln_newsletter_shortcode');
-add_action('admin_post_vln_subscribe', 'vln_handle_subscribe'); // subscribe form submit
-add_action('admin_post_nopriv_vln_subscribe', 'vln_handle_subscribe'); // subscribe form submit from visitor
-add_action('plugins_loaded', 'vln_update_database'); // when plugins are loaded
-add_action('template_redirect', 'vln_handle_confirm'); // when every page that has our token loads
-add_action('template_redirect', 'vln_handle_unsubscribe'); // when every page that has our token loads
+
+// subscribe form submit
+add_action('admin_post_vln_subscribe', 'vln_handle_subscribe');
+
+// subscribe form submit from visitor
+add_action('admin_post_nopriv_vln_subscribe', 'vln_handle_subscribe');
+
+// when plugins are loaded
+add_action('plugins_loaded', 'vln_update_database');
+
+// when every page that has our token loads
+add_action('template_redirect', 'vln_handle_confirm');
+
+// when every page that has our token loads
+add_action('template_redirect', 'vln_handle_unsubscribe');
