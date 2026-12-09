@@ -15,6 +15,7 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/newsletter.php';
+require_once __DIR__ . '/admin-page.php';
 
 function vln_legal_news_shortcode($atts = [])
 {

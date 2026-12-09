@@ -1,0 +1,107 @@
+<?php
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+function vln_add_admin_page()
+{
+    add_menu_page(
+        'Newsletter Subscribers', // Browser tab title
+        'Subscribers',            // Menu text
+        'manage_options',         // Who can open it
+        'vln-subscribers',        // Page address
+        'vln_render_admin_page',  // Function that shows the page
+        'dashicons-email'         // Icon
+    );
+}
+
+function vln_render_admin_page()
+{
+    global $wpdb;
+
+    $table = $wpdb->prefix . 'vln_subscribers';
+    // get_results returns all the rows in an object
+    $subscribers = $wpdb->get_results("SELECT * FROM $table ORDER BY id DESC");
+?>
+    <div class="wrap">
+        <h1>Newsletter Subscribers</h1>
+
+        <?php if (empty($subscribers)) {
+        ?> <p>No subscribers yet</p>
+        <?php
+        } else {
+        ?>
+            <table class="widefat striped">
+                <thead>
+                    <tr>
+                        <th>Email</th>
+                        <th>Signed Up</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($subscribers as $subscriber) : ?>
+                        <tr>
+                            <td><?php echo esc_html($subscriber->email); ?></td>
+                            <td><?php echo esc_html(
+                                    vln_format_datetime($subscriber->created_at)
+                                );
+                                ?></td>
+                            <td>
+                                <form
+                                    action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
+                                    method="post">
+                                    <input
+                                        type="hidden"
+                                        name="action"
+                                        value="<?php echo esc_attr('vln_delete_subscriber') ?>">
+                                    <input
+                                        type="hidden"
+                                        name="subscriber_id"
+                                        value="<?php echo esc_attr($subscriber->id) ?>">
+                                    <?php wp_nonce_field(
+                                        'vln_delete_subscriber_action',
+                                        'vln_nonce'
+                                    ) ?>
+                                    <button
+                                        type="submit"
+                                        class="button"
+                                        onclick="return confirm('Delete this subscriber?');">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php
+        } ?>
+    </div>
+<?php
+}
+
+function vln_handle_delete_subscriber()
+{
+    if (!current_user_can('manage_options')) {
+        wp_die('You are not allowed to do this.', '', ['response' => 403]);
+    }
+
+    // the nonce asks: did the request come from my page? and stops
+    check_admin_referer('vln_delete_subscriber_action', 'vln_nonce');
+
+    global $wpdb;
+    $id = absint(esc_attr($_POST['subscriber_id']) ?? 0);
+    $table = $wpdb->prefix . 'vln_subscribers';
+    $wpdb->delete($table, ['id' => $id], ['%d']); // %d means id is a number
+
+    wp_safe_redirect(wp_get_referer() ?: home_url('/'));
+    exit;
+}
+
+function vln_format_datetime(string $date): string
+{
+    return wp_date('F j, Y, g:i a T', strtotime($date . ' UTC'));
+}
+
+add_action('admin_menu', 'vln_add_admin_page');
+add_action('admin_post_vln_delete_subscriber', 'vln_handle_delete_subscriber');
