@@ -6,7 +6,6 @@ A WordPress plugin that shows the latest IRS rules and proposed rules from the F
 
 - Description: Shows the latest IRS rules with [vln_legal_news] and a newsletter signup form with [vln_newsletter].
 - Version: 1.5.0
-- Note: Deactivating keeps subscribers and deleting the plugin removes all tables and settings.
 
 ## Features
 
@@ -19,13 +18,14 @@ A WordPress plugin that shows the latest IRS rules and proposed rules from the F
 - Subscribers page in the dashboard, for administrators only
 - A confirmation email with confirm and unsubscribe links
 - A weekly email newsletter with new IRS rules
+- Cleaning up data when a plugin is deleted
 
 ## Usage
 
 1. Copy the `veritas-legal-news` folder to `wp-content/plugins/`.
 2. Activate **Veritas Legal News** in the WordPress dashboard.
 3. Add `[vln_legal_news]` to any page. Use `[vln_legal_news count="3"]` to show fewer items (maximum 5).
-4. Add [vln_newsletter] to show the signup form.
+4. Add `[vln_newsletter]` to show the signup form.
 
 ## What I learned
 
@@ -41,7 +41,7 @@ A WordPress plugin that shows the latest IRS rules and proposed rules from the F
 
 ## Uninstall
 
-`uninstall.php` drops:
+`uninstall.php` removes:
 
 - tables
 - cron jobs
